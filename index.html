@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>AETERNUM UMU: EVENT HORIZON PRO</title>
+    <style>
+        :root {
+            --bg: #030303; --umu: #8a151b; --grass: #1a301a; --path: #332b24;
+            --text: #c0c0c0; --money: #00ff88; --accent: #ff0044; --skin: #ffdbac; --study: #f1c40f;
+        }
+        * { box-sizing: border-box; image-rendering: pixelated; }
+        body { background: var(--bg); color: var(--text); font-family: 'Courier New', monospace; margin: 0; overflow: hidden; display: flex; flex-direction: column; height: 100vh; }
+
+        #narrator-kiosko {
+            background: #000; color: #fff; padding: 10px; text-align: center;
+            border-bottom: 2px solid var(--umu); font-style: italic; min-height: 50px;
+            text-shadow: 1px 1px #000; border-left: 10px solid var(--money);
+        }
+
+        #game-container {
+            position: relative; width: 1000px; height: 400px;
+            background: #111; margin: 5px auto;
+            border: 4px solid #333; overflow: hidden;
+            box-shadow: 0 0 30px #000;
+        }
+
+        #world { 
+            position: absolute; width: 1200px; height: 1200px; 
+            background-color: var(--grass);
+            background-image: 
+                radial-gradient(circle, #244224 1px, transparent 1px),
+                linear-gradient(90deg, transparent 400px, var(--path) 400px, var(--path) 460px, transparent 460px),
+                linear-gradient(0deg, transparent 400px, var(--path) 400px, var(--path) 460px, transparent 460px);
+            background-size: 30px 30px, 100% 100%, 100% 100%;
+        }
+
+        .guide-arrow { position: absolute; width: 0; height: 0; border-left: 8px solid transparent; border-right: 8px solid transparent; border-bottom: 16px solid var(--money); z-index: 500; pointer-events: none; }
+        .char-hd { position: absolute; width: 36px; height: 50px; z-index: 100; }
+        .head { width: 24px; height: 22px; background: var(--skin); margin: 0 auto; border: 3px solid #000; position: relative; }
+        .ojeras { position: absolute; bottom: 2px; width: 100%; height: 3px; background: rgba(80,0,100,0.3); display: none; }
+        .body-hd { width: 30px; height: 22px; background: #333; margin: -2px auto 0; border: 3px solid #000; position: relative; }
+        .leg { width: 8px; height: 10px; background: #1a1a1a; position: absolute; bottom: -8px; border: 2px solid #000; }
+        .leg.l { left: 6px; } .leg.r { right: 16px; }
+
+        .building { position: absolute; border: 4px solid #000; display: flex; flex-direction: column; align-items: center; justify-content: center; color: white; font-weight: bold; font-size: 10px; text-align: center; }
+        .campus { background: #5d4037; width: 160px; height: 110px; left: 150px; top: 150px; }
+        .house { background: #455a64; width: 140px; height: 100px; left: 900px; top: 900px; }
+        .park { background: #2e7d32; width: 180px; height: 120px; left: 500px; top: 520px; border-radius: 20px; }
+
+        #ui-layer { display: grid; grid-template-columns: 280px 1fr 280px; gap: 10px; padding: 10px; background: #000; border-top: 4px solid var(--umu); flex-grow: 1; }
+        .bar-out { width: 100%; height: 10px; background: #111; border: 1px solid #333; margin: 3px 0; overflow: hidden;}
+        .bar-in { height: 100%; width: 0%; transition: 0.5s; }
+        .action-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+        button { background: #111; color: #fff; border: 2px solid #444; padding: 8px; cursor: pointer; font-size: 0.7em; text-transform: uppercase; }
+        #event-log { background: #080808; border: 2px solid #222; padding: 8px; height: 60px; overflow-y: auto; color: #00ff00; font-size: 0.8em; }
+
+        #tutorial-screen { display: flex; position: fixed; inset: 0; background: rgba(0,0,0,0.95); z-index: 9999; flex-direction: column; align-items: center; justify-content: center; }
+        .tech-manual { background: #050505; border: 2px solid var(--money); padding: 30px; max-width: 700px; color: #eee; font-size: 0.85em; }
+        #final-screen { display: none; position: fixed; inset: 0; background: #000; z-index: 10000; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+    </style>
+</head>
+<body>
+
+<div id="tutorial-screen">
+    <div class="tech-manual">
+        <h2 style="color:var(--money); text-align:center;">DOCUMENTACIÓN TÉCNICA - ENGINE V.2.6</h2>
+        <p><b>1. CICLO DE VIDA:</b> El sistema opera en base a semestres. 2 semestres = 1 incremento en variable <code>Age</code>.</p>
+        <p><b>2. TRANSICIÓN LABORAL:</b> Al alcanzar <code>Age >= 22</code>, el nodo <code>Campus</code> evoluciona a <code>Oficina</code>. El motor de pago cambia de Beca Académica a Salario Base ($600), sujeto a penalizaciones por Tabaquismo o HP < 50.</p>
+        <p><b>3. LÓGICA DE ROBO:</b> Desbloqueo de función <code>Steal()</code> condicionado a <code>Cash < 50</code>. Riesgo de detección: 40%.</p>
+        <p><b>4. SPAWN DE ENTIDADES:</b> Localización Parque activa triggers de aparición de NPCs (Famosos/Sujetos específicos) con diálogos condicionales.</p>
+        <button onclick="document.getElementById('tutorial-screen').style.display='none'; gameLoop();" style="width:100%; border-color:var(--money); color:var(--money); padding:10px; margin-top:15px;">INICIALIZAR INSTANCIA</button>
+    </div>
+</div>
+
+<div id="narrator-kiosko">Guía: "Bienvenido. Gestiona tus recursos o tu destino."</div>
+
+<div id="game-container">
+    <div id="world">
+        <div id="b-campus" class="building campus"><span id="campus-icon" class="icon-retro">📖</span><span id="campus-text">UMU</span></div>
+        <div class="building house"><span class="icon-retro">🏠</span>CASA</div>
+        <div class="building park"><span class="icon-retro">🌳</span>PARQUE</div>
+        <div id="npc-random" class="char-hd" style="left: 580px; top: 550px; display:none;"><div class="head" style="background:#00ff88"></div><div class="body-hd"></div></div>
+        <div id="player" class="char-hd"><div class="head"><div class="ojeras" id="ojeras"></div></div><div class="body-hd"></div><div class="leg l"></div><div class="leg r"></div></div>
+    </div>
+    <div id="arrows-container"></div>
+</div>
+
+<div id="ui-layer">
+    <div class="stat-panel">
+        <div>SALUD (HP): <span id="v-hp">100</span>%</div>
+        <div class="bar-out"><div id="b-hp" class="bar-in" style="background:var(--money); width:100%"></div></div>
+        <div style="color:var(--money); font-size: 1.1em; margin-top:10px;">CASH: $<span id="v-cash">200</span></div>
+    </div>
+    <div>
+        <div id="objective-panel">PROGRESS: <span id="v-study">0</span>%</div>
+        <div class="bar-out" style="height:15px; margin-bottom:5px;"><div id="b-study" class="bar-in" style="background:var(--study)"></div></div>
+        <div id="event-log"></div>
+        <div id="actions" class="action-grid"></div>
+    </div>
+    <div class="stat-panel" style="font-size:0.8em;">
+        <b>EDAD:</b> <span id="v-age">18</span> | <b>ENERGÍA:</b> <span id="v-energy">8</span>/8<br>
+        <div id="social-list" style="margin-top:5px; border-top:1px solid #222; padding-top:5px;"></div>
+    </div>
+</div>
+
+<div id="final-screen">
+    <h1 id="final-title" style="color: var(--umu); font-size: 3em;">DESTINO SELLADO</h1>
+    <p id="final-msg" style="max-width: 800px; margin-bottom: 20px;"></p>
+    <div style="background: #111; padding: 15px; border: 1px solid #333; font-size: 0.8em;">
+        <p><b>CREDITOS:</b></p>
+        <p>Julio Lopez Torrente</p>
+        <p>David Thomas Jimenez</p>
+        <p>Pedro Vivancos Perez</p>
+        <p>& Gemini AI</p>
+    </div>
+    <button onclick="location.reload()" style="margin-top: 20px; padding: 10px 40px;">REINICIAR</button>
+</div>
+
+<script>
+    let p = { 
+        x: 950, y: 950, age: 18, totalSem: 1, hp: 100, mp: 100, cash: 200, energy: 8, 
+        studyProgress: 0, loc: "Calle", smoking: false, graduated: false 
+    };
+
+    const keys = {};
+    window.onkeydown = e => keys[e.code] = true;
+    window.onkeyup = e => keys[e.code] = false;
+
+    function gameLoop() {
+        let speed = 5;
+        if (keys['ArrowUp'] || keys['KeyW']) p.y -= speed;
+        if (keys['ArrowDown'] || keys['KeyS']) p.y += speed;
+        if (keys['ArrowLeft'] || keys['KeyA']) p.x -= speed;
+        if (keys['ArrowRight'] || keys['KeyD']) p.x += speed;
+
+        p.x = Math.max(0, Math.min(1160, p.x));
+        p.y = Math.max(0, Math.min(1160, p.y));
+        
+        document.getElementById('player').style.left = p.x + 'px';
+        document.getElementById('player').style.top = p.y + 'px';
+        document.getElementById('world').style.transform = `translate(${500 - p.x}px, ${200 - p.y}px)`;
+        
+        checkProximity();
+        updateArrows();
+        requestAnimationFrame(gameLoop);
+    }
+
+    function checkProximity() {
+        let near = "Calle";
+        if (p.x < 350 && p.y < 300) near = "Campus";
+        if (p.x > 850 && p.y > 850) near = "Casa";
+        if (p.x > 450 && p.x < 750 && p.y > 450 && p.y < 700) near = "Parque";
+
+        if (p.loc !== near) {
+            p.loc = near;
+            if (p.loc === "Parque") spawnNPC();
+            renderActions();
+        }
+    }
+
+    function spawnNPC() {
+        const pool = [
+            {n:"TheGrefg", d:"Grefg está gritando: '¡OTRA VEZ EL CONTADOR!'"},
+            {n:"Carlos Alcaraz", d:"Alcaraz está practicando su derecha contra un pino."},
+            {n:"Pedro", d:"Pedro Vivancos: 'Cuidado con los melones, que están duros.'"},
+            {n:"David", d:"David Thomas: 'No me molestes, que estoy en una partida de Brawl Stars.'"},
+            {n:"Julio", d:"Julio Lopez está hablando con Franico sobre el meta de Fortnite."}
+        ];
+        if (Math.random() < 0.7) {
+            let npc = pool[Math.floor(Math.random()*pool.length)];
+            document.getElementById('npc-random').style.display = "block";
+            say("Narrador: '" + npc.d + "'");
+        } else {
+            document.getElementById('npc-random').style.display = "none";
+        }
+    }
+
+    function renderActions() {
+        const div = document.getElementById('actions');
+        div.innerHTML = "";
+        
+        if (p.loc === "Casa") {
+            addBtn("DORMIR / PASAR CICLO", () => passSemester());
+            if (p.cash < 50 && p.energy > 0) {
+                addBtn("ROBAR DINERO A PADRES", () => {
+                    if (Math.random() > 0.4) { p.cash += 120; say("Has robado $120. Tu moral cae."); }
+                    else { p.hp -= 30; say("¡TE HAN PILLADO! Menuda hostia te has llevado."); }
+                    p.energy--; updateUI();
+                });
+            }
+        }
+        
+        if (p.energy > 0) {
+            if (p.loc === "Campus") {
+                if (!p.graduated) addBtn("ESTUDIAR (+25%)", () => doAction("Hincas los codos.", 0, -10, 0, 25));
+                else addBtn("TRABAJAR TURNO", () => {
+                    let pay = 600;
+                    if (p.smoking) pay -= 200;
+                    if (p.hp < 50) pay -= 150;
+                    p.cash += pay;
+                    doAction("Trabajas en la oficina. Sueldo: $" + pay, -5, -20, 0, 0);
+                    if(p.smoking) say("Jefe: 'Apaga ese cigarro o te descuento más'.");
+                });
+            }
+            addBtn(p.smoking ? "FUMAR" : "RECAER", () => { p.smoking = true; doAction("Fumas.", -10, 20, -10, 0); });
+        }
+    }
+
+    function passSemester() {
+        if (p.age >= 22 && !p.graduated) {
+            p.graduated = true;
+            document.getElementById('campus-icon').innerText = "💼";
+            document.getElementById('campus-text').innerText = "OFICINA";
+            say("¡GRADUADO! Empiezas a trabajar. El jefe odia el humo.");
+        }
+        
+        if (!p.graduated) {
+            if (p.studyProgress >= 100) { p.cash += 500; writeLog("Beca de $500 cobrada."); }
+        }
+        
+        p.totalSem++;
+        if (p.totalSem % 2 == 0) p.age++;
+        p.studyProgress = 0; p.energy = 8; p.cash -= 150;
+        if (p.smoking) p.hp -= 8;
+        updateUI(); renderActions();
+    }
+
+    function doAction(msg, hp, mp, cash, study) {
+        p.hp = Math.max(0, p.hp + hp);
+        p.cash += cash;
+        p.studyProgress = Math.min(100, p.studyProgress + study);
+        p.energy--;
+        writeLog(msg); updateUI(); renderActions();
+    }
+
+    function say(txt) { document.getElementById('narrator-kiosko').innerText = txt; }
+    function writeLog(txt) { const log = document.getElementById('event-log'); log.innerHTML = ">> " + txt + "<br>" + log.innerHTML; }
+    function addBtn(txt, fn) { const b = document.createElement('button'); b.innerText = txt; b.onclick = fn; document.getElementById('actions').appendChild(b); }
+
+    function updateUI() {
+        document.getElementById('v-hp').innerText = p.hp;
+        document.getElementById('v-cash').innerText = p.cash;
+        document.getElementById('v-age').innerText = p.age;
+        document.getElementById('v-energy').innerText = p.energy;
+        document.getElementById('v-study').innerText = p.studyProgress;
+        document.getElementById('b-hp').style.width = p.hp + "%";
+        document.getElementById('b-study').style.width = p.studyProgress + "%";
+        if (p.hp <= 0) finish("FALLECISTE POR MAL ESTILO DE VIDA");
+        if (p.cash <= -300) finish("BANCARROTA TOTAL");
+    }
+
+    function updateArrows() {
+        const cont = document.getElementById('arrows-container'); cont.innerHTML = "";
+        const dests = [{n:"UMU",x:240,y:210},{n:"CASA",x:975,y:955}];
+        dests.forEach(d => {
+            let dx = d.x - p.x, dy = d.y - p.y;
+            if (Math.sqrt(dx*dx+dy*dy) > 250) {
+                const a = document.createElement('div'); a.className='guide-arrow';
+                let ang = Math.atan2(dy, dx);
+                a.style.left = (500 + Math.cos(ang)*220)+'px'; a.style.top = (200 + Math.sin(ang)*180)+'px';
+                a.style.transform = `translate(-50%,-50%) rotate(${ang*180/Math.PI+90}deg)`;
+                cont.appendChild(a);
+            }
+        });
+    }
+
+    function finish(m) { 
+        document.getElementById('ui-layer').style.display = "none"; 
+        document.getElementById('final-screen').style.display = "flex"; 
+        document.getElementById('final-msg').innerText = m; 
+    }
+</script>
+</body>
+</html>
